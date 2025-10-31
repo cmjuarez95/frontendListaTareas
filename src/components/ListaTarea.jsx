@@ -4,12 +4,12 @@ import ItemTarea from "./ItemTarea";
 const ListaTarea = ({ tareas, borrarTarea, editarTarea }) => {
   return (
     <ListGroup className="mt-5">
-      {tareas.map((tarea, indice) => (
+      {tareas.map((t) => (
         <ItemTarea
-          key={indice}
-          tarea={tarea}
+          key={t._id}
+          tarea={t}
           borrarTarea={borrarTarea}
-          editarTarea={() => editarTarea(tarea, indice)}
+          editarTarea={editarTarea}
         />
       ))}
     </ListGroup>

@@ -2,7 +2,8 @@ import Button from "react-bootstrap/Button";
 import Form from "react-bootstrap/Form";
 import ListaTarea from "./ListaTarea";
 import { useForm } from "react-hook-form";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { crearTarea, editarTarea, listarTareas, borrarTarea as borrarTareaAPI } from "../helpers/queries";
 
 const FormularioTarea = () => {
   const {
@@ -13,35 +14,47 @@ const FormularioTarea = () => {
     formState: { errors },
   } = useForm();
 
-  const [tareas, setTareas] = useState([]); // sin localStorage
+  const [tareas, setTareas] = useState([]);
   const [modoEdicion, setModoEdicion] = useState(false);
-  const [indiceEdicion, setIndiceEdicion] = useState(null);
+  const [tareaEditando, setTareaEditando] = useState(null);
 
-  const onSubmit = (data) => {
-    if (modoEdicion) {
-      // actualizar tarea existente
-      const nuevasTareas = [...tareas];
-      nuevasTareas[indiceEdicion] = data.tarea;
-      setTareas(nuevasTareas);
-      setModoEdicion(false);
-      setIndiceEdicion(null);
+  useEffect(() => {
+    obtenerTareas();
+  }, []);
+
+  const obtenerTareas = async () => {
+    const data = await listarTareas();
+    if (data) setTareas(data);
+  };
+
+  const onSubmit = async (data) => {
+    if (modoEdicion && tareaEditando) {
+      const respuesta = await editarTarea(tareaEditando._id, data);
+      if (respuesta) {
+        await obtenerTareas(); // 🔄 vuelve a listar tras editar
+        setModoEdicion(false);
+        setTareaEditando(null);
+      }
     } else {
-      // agregar nueva tarea
-      setTareas([...tareas, data.tarea]);
+      const respuesta = await crearTarea(data);
+      if (respuesta) {
+        await obtenerTareas(); // 🔄 vuelve a listar tras crear
+      }
     }
-
     reset();
   };
 
-  const borrarTarea = (nombreTarea) => {
-    const tareasFiltradas = tareas.filter((t) => t !== nombreTarea);
-    setTareas(tareasFiltradas);
-  };
+  const borrarTarea = async (idTarea) => {
+  const respuesta = await borrarTareaAPI(idTarea);
+  if (respuesta) {
+    await obtenerTareas(); // 🔄 vuelve a listar desde la base de datos
+  }
+};
 
-  const editarTarea = (nombreTarea, index) => {
+  const iniciarEdicion = (tarea) => {
     setModoEdicion(true);
-    setIndiceEdicion(index);
-    setValue("tarea", nombreTarea); // carga la tarea en el input
+    setTareaEditando(tarea);
+    setValue("tarea", tarea.tarea);
   };
 
   return (
@@ -73,7 +86,7 @@ const FormularioTarea = () => {
       <ListaTarea
         tareas={tareas}
         borrarTarea={borrarTarea}
-        editarTarea={editarTarea}
+        editarTarea={iniciarEdicion}
       />
     </section>
   );
